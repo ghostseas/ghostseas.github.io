@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BL Manhwa Awards — Personal Edition 2026</title>
+<style>
+:root{--bg:#0d0d0d;--panel:#171717;--gold:#c5a36a;--gold2:#e1c995;--muted:#a89c88;--line:#725b36;--cream:#f3eadb}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#30271b 0,#111 38%,#0b0b0b 78%);color:var(--cream);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin:auto;padding:28px 20px 60px}
+header{text-align:center;padding:35px 12px 30px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(145deg,#211b14,#111 68%);position:relative;margin-bottom:26px}
+header:before,header:after{content:"✦";position:absolute;color:var(--gold);font-size:20px;top:18px}
+header:before{left:20px}header:after{right:20px}
+.kicker{font-size:10px;letter-spacing:.34em;color:var(--gold);text-transform:uppercase}
+h1{font-family:Georgia,serif;font-weight:400;letter-spacing:.12em;color:var(--gold2);font-size:clamp(28px,5vw,53px);line-height:1.08;margin:20px 0 12px}
+.sub{font-size:11px;letter-spacing:.3em;color:#e8ddca}
+.ornament{color:var(--gold);letter-spacing:.3em;margin:19px 0 10px}
+.intro{color:#b9ad9b;font-size:13px;line-height:1.6;max-width:620px;margin:0 auto}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+.toolbar p{margin:0;color:var(--muted);font-size:12px}
+button{cursor:pointer;border:0;font-weight:700}
+.primary{background:linear-gradient(135deg,#e0c58f,#b38c4e);color:#17120a;padding:13px 20px;border-radius:4px;letter-spacing:.04em}
+.secondary{background:transparent;color:var(--gold2);border:1px solid var(--line);padding:11px 15px;border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{border:1px solid var(--line);background:linear-gradient(160deg,#1c1a17,#121212);padding:10px;cursor:pointer;transition:transform .18s,border-color .18s;min-width:0;border-radius:4px}
+.card:hover{transform:translateY(-3px);border-color:var(--gold2)}
+.photo{aspect-ratio:3/4;background:linear-gradient(145deg,#24211b,#101010);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #3e3425;border-radius:5px}
+.photo img,.preview-edit img{display:block;width:100%;height:100%;object-fit:cover}
+.photo .placeholder{text-align:center;color:#8f7549;padding:12px}
+.placeholder .star{font-size:34px;display:block;margin-bottom:9px}
+.placeholder span:last-child{font-size:10px;letter-spacing:.18em}
+.card-foot{padding:13px 4px 5px}
+.num{font-size:10px;letter-spacing:.2em;color:var(--gold)}
+.category{font-family:Georgia,serif;font-size:18px;color:var(--gold2);line-height:1.25;margin:7px 0 9px;min-height:44px}
+.winner{font-size:13px;color:#cfc4b4;line-height:1.4;overflow-wrap:anywhere;min-height:18px}
+.edit-hint{font-size:10px;color:#8e826f;margin-top:8px;letter-spacing:.08em}
+footer{text-align:center;border-top:1px solid #4f402a;margin-top:35px;padding-top:22px;color:#9d8968;font-size:10px;letter-spacing:.2em}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal.open{display:flex}
+.dialog{width:min(540px,100%);max-height:92vh;overflow:auto;background:#171614;border:1px solid var(--gold);padding:22px;box-shadow:0 20px 80px #000}
+.dialog h2{font:24px Georgia,serif;color:var(--gold2);margin:0 0 5px}
+.dialog .hint{font-size:12px;color:var(--muted);margin:0 0 18px}
+label{display:block;color:var(--gold2);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:15px 0 7px}
+input[type=text]{width:100%;padding:12px;background:#0f0f0f;border:1px solid #55462f;color:var(--cream);border-radius:3px;font-size:14px}
+.file-picker-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:3px}
+.file-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.file-picker{display:inline-flex;align-items:center;gap:8px;margin:0;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(145deg,#211b14,#111);color:var(--gold2);font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:border-color .18s,background .18s}
+.file-picker:hover,.file-input:focus-visible+.file-picker{border-color:var(--gold2);background:#292116}
+.file-picker span{color:var(--gold);font-size:14px}
+.file-name{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.preview-edit{border-radius:5px}
+.preview-edit{width:145px;aspect-ratio:3/4;background:#24211b;border:1px solid #51432d;margin:12px auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.preview-edit.has-image{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.preview-edit.dragging{cursor:grabbing}
+.preview-edit img{pointer-events:none}
+.crop-hint{text-align:center;font-size:12px;color:var(--muted);margin:0 0 12px}
+.controls label{width:100px;margin:0}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.controls input{flex:1;min-width:100px;accent-color:var(--gold)}
+.dialog-actions{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:22px}
+.dialog-actions .right{display:flex;gap:8px}
+.small{font-size:12px;padding:10px 13px}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.wrap{padding:14px 12px 40px}header{padding:30px 8px 24px}.category{font-size:16px;min-height:40px}.card{padding:7px}.card-foot{padding:10px 3px 4px}}
+@media(max-width:380px){.grid{gap:8px}.category{font-size:14px}.winner{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="kicker">✦ The Personal Awards ✦</div>
+ <h1>BL MANHWA<br>AWARDS</h1>
+ <div class="sub">PERSONAL EDITION 2026</div>
+ <div class="ornament">────── ✦ ──────</div>
+ <p class="intro">Choose your winners and make this edition your own.</p>
+</header>
+<div class="toolbar">
+ <p>12 CATEGORIES · YOUR PERSONAL WINNERS</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">
+  <button class="secondary" id="reset">Reset all</button>
+  <button class="primary" id="download">↓ Download PNG</button>
+ </div>
+</div>
+<main class="grid" id="grid"></main>
+<footer>BL MANHWA AWARDS · PERSONAL EDITION 2026<br><span style="display:inline-block;margin-top:9px">NOT AN OFFICIAL RANKING · JUST PERSONAL PICKS</span></footer>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+ <div class="dialog">
+  <h2 id="modalCategory">Category</h2><p class="hint">Add your winner and a cover or character image.</p>
+  <label for="winnerInput">Winner / Manhwa title</label>
+  <input id="winnerInput" type="text" maxlength="100" placeholder="Enter the winner's name or title">
+  <label for="imageInput">Photo</label>
+  <div class="file-picker-wrap">
+   <input id="imageInput" class="file-input" type="file" accept="image/*">
+   <label class="file-picker" for="imageInput"><span>✦</span> Choose image</label>
+   <span class="file-name" id="fileName">No file selected</span>
+  </div>
+  <div class="preview-edit" id="imagePreview"><span style="color:#9e8251;font-size:30px">✦</span></div>
+  <p class="crop-hint" id="cropHint" hidden>Drag the photo to move it. Zoom in for more room to move.</p>
+  <div class="controls"><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="2.5" step=".01" value="1"></div>
+  <div class="controls"><label for="positionX">Left / Right</label><input id="positionX" type="range" min="0" max="100" step="0.1" value="50"></div>
+  <div class="controls"><label for="positionY">Up / Down</label><input id="positionY" type="range" min="0" max="100" step="0.1" value="50"></div>
+  <div class="dialog-actions">
+   <button class="secondary small" id="removeImage">Remove photo</button>
+   <div class="right"><button class="secondary small" id="cancel">Cancel</button><button class="primary small" id="save">Save</button></div>
+  </div>
+ </div>
+</div>
+<script>
+const categories=[
+"Best BL of the Year","Best Newcomer","Art Style of the Year","Best Storytelling",
+"Iconic Duo of the Year","Best Top of the Year","Best Bottom of the Year","Best Side Character",
+"Smut of the Year","Omegaverse of the Year","Best Novel Adaptation","Short Story of the Year"
+];
+const defaultCrop={zoom:1,posX:50,posY:50};
+const state=categories.map(()=>({winner:"",image:"",...defaultCrop}));
+let active=-1, draft=null, drag=null, upload=null;
+const $=id=>document.getElementById(id);
+const preview=$("imagePreview");
+const cropControls=["zoom","posX","posY"];
+const controlIds=["zoom","positionX","positionY"];
+function photoMarkup(crop){
+ const position=`${crop.posX}% ${crop.posY}%`;
+ // Scale around the selected alignment point so the whole cropped range stays reachable.
+ return `<img src="${escapeHtml(crop.image)}" alt="" draggable="false" style="object-position:${position};transform-origin:${position};transform:scale(${crop.zoom})">`;
+}
+function render(){
+ $("grid").innerHTML=categories.map((cat,i)=>{const s=state[i];return `<article class="card" data-index="${i}">
+ <div class="photo">${s.image?photoMarkup(s):`<div class="placeholder"><span class="star">✦</span><span>ADD YOUR IMAGE</span></div>`}</div>
+ <div class="card-foot"><div class="num">CATEGORY ${String(i+1).padStart(2,"0")}</div><div class="category">${cat}</div><div class="winner">${escapeHtml(s.winner)||"Add your winner"}</div><div class="edit-hint">✎ TAP TO EDIT</div></div></article>`}).join("");
+ document.querySelectorAll(".card").forEach(card=>card.addEventListener("click",()=>openEditor(+card.dataset.index)));
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function openEditor(i){
+ active=i;
+ draft={...state[i]};
+ $("modalCategory").textContent=categories[i];
+ $("winnerInput").value=draft.winner;
+ $("imageInput").value="";
+ $("fileName").textContent=draft.image?"Saved photo":"No file selected";
+ $("modal").classList.add("open");
+ showPreview();
+}
+function showPreview(){
+ preview.innerHTML=draft.image?photoMarkup(draft):'<span style="color:#9e8251;font-size:30px">✦</span>';
+ preview.classList.toggle("has-image",Boolean(draft.image));
+ $("cropHint").hidden=!draft.image;
+ updateCropControls();
+}
+function updateCropControls(){
+ cropControls.forEach((key,i)=>{
+  const input=$(controlIds[i]);
+  input.value=draft[key];
+  input.disabled=!draft.image;
+ });
+}
+function updateCrop(){
+ const image=preview.querySelector("img");
+ const position=`${draft.posX}% ${draft.posY}%`;
+ image.style.objectPosition=position;
+ image.style.transformOrigin=position;
+ image.style.transform=`scale(${draft.zoom})`;
+ updateCropControls();
+}
+cropControls.forEach((key,i)=>{
+ $(controlIds[i]).addEventListener("input",e=>{
+  draft[key]=+e.target.value;
+  updateCrop();
+ });
+});
+preview.addEventListener("pointerdown",e=>{
+ const image=preview.querySelector("img");
+ if(drag||e.button!==0||!image?.naturalWidth)return;
+ const width=preview.clientWidth,height=preview.clientHeight;
+ const scale=Math.max(width/image.naturalWidth,height/image.naturalHeight)*draft.zoom;
+ drag={
+  id:e.pointerId,x:e.clientX,y:e.clientY,posX:draft.posX,posY:draft.posY,
+  overflowX:image.naturalWidth*scale-width,overflowY:image.naturalHeight*scale-height
+ };
+ preview.setPointerCapture(e.pointerId);
+ preview.classList.add("dragging");
+});
+const clampPosition=value=>Math.max(0,Math.min(100,value));
+preview.addEventListener("pointermove",e=>{
+ if(drag?.id!==e.pointerId)return;
+ if(drag.overflowX>.01)draft.posX=clampPosition(drag.posX-(e.clientX-drag.x)*100/drag.overflowX);
+ if(drag.overflowY>.01)draft.posY=clampPosition(drag.posY-(e.clientY-drag.y)*100/drag.overflowY);
+ updateCrop();
+});
+preview.addEventListener("lostpointercapture",e=>{
+ if(drag?.id===e.pointerId)endDrag();
+});
+function endDrag(){
+ const pointerId=drag?.id;
+ drag=null;
+ preview.classList.remove("dragging");
+ if(pointerId!=null&&preview.hasPointerCapture(pointerId))preview.releasePointerCapture(pointerId);
+}
+function cancelUpload(){
+ const reader=upload;
+ upload=null;
+ if(reader?.readyState===FileReader.LOADING)reader.abort();
+ $("save").disabled=false;
+}
+$("imageInput").addEventListener("change",e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ cancelUpload();
+ const reader=new FileReader();
+ upload=reader;
+ $("save").disabled=true;
+ $("fileName").textContent="Loading photo…";
+ function fail(){
+  if(upload!==reader)return;
+  cancelUpload();
+  $("imageInput").value="";
+  $("fileName").textContent="Could not open this image.";
+ }
+ reader.onerror=fail;
+ reader.onload=async()=>{
+  try{await loadImage(reader.result)}catch(e){fail();return;}
+  if(upload!==reader)return;
+  cancelUpload();
+  endDrag();
+  Object.assign(draft,defaultCrop,{image:reader.result});
+  $("fileName").textContent=file.name;
+  showPreview();
+ };
+ reader.readAsDataURL(file);
+});
+function closeEditor(){
+ cancelUpload();
+ endDrag();
+ $("modal").classList.remove("open");
+ draft=null;
+ active=-1;
+}
+$("save").addEventListener("click",()=>{
+ draft.winner=$("winnerInput").value.trim();
+ state[active]=draft;
+ persist();
+ closeEditor();
+ render();
+});
+$("removeImage").addEventListener("click",()=>{
+ cancelUpload();
+ endDrag();
+ draft.image="";
+ $("imageInput").value="";
+ $("fileName").textContent="No file selected";
+ showPreview();
+});
+$("cancel").addEventListener("click",closeEditor);
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeEditor()});
+function persist(){try{localStorage.setItem("blManhwaAwards2026_v2",JSON.stringify(state))}catch(e){}}
+function restore(){
+ try{
+  const saved=JSON.parse(localStorage.getItem("blManhwaAwards2026_v2"));
+  if(!Array.isArray(saved)||saved.length!==categories.length)return;
+  saved.forEach(({winner,image,zoom,pos,posX,posY},i)=>{
+   state[i]={winner,image,zoom:zoom??1,posX:posX??pos??50,posY:posY??50};
+  });
+ }catch(e){}
+}
+$("reset").addEventListener("click",()=>{if(confirm("Clear all winners and photos?")){state.forEach(s=>Object.assign(s,defaultCrop,{winner:"",image:""}));persist();render()}});
+function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
+function roundedRectPath(ctx,x,y,w,h,r){
+ const radius=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+radius,y);ctx.arcTo(x+w,y,x+w,y+h,radius);ctx.arcTo(x+w,y+h,x,y+h,radius);ctx.arcTo(x,y+h,x,y,radius);ctx.arcTo(x,y,x+w,y,radius);ctx.closePath();
+}
+function drawFullPhoto(ctx,image,x,y,width,height){
+ const scale=Math.min(width/image.naturalWidth,height/image.naturalHeight);
+ const photoWidth=image.naturalWidth*scale,photoHeight=image.naturalHeight*scale;
+ ctx.drawImage(image,x+(width-photoWidth)/2,y+(height-photoHeight)/2,photoWidth,photoHeight);
+}
+function wrapPosterText(ctx,text,font,width){
+ ctx.font=font;
+ const lines=[];
+ let line="";
+ for(const word of String(text).trim().split(/\s+/)){
+  const next=line?line+" "+word:word;
+  if(ctx.measureText(next).width<=width){
+   line=next;
+   continue;
+  }
+  if(line)lines.push(line);
+  line="";
+  if(ctx.measureText(word).width<=width){
+   line=word;
+   continue;
+  }
+  for(const character of word){
+   if(line&&ctx.measureText(line+character).width>width){
+    lines.push(line);
+    line="";
+   }
+   line+=character;
+  }
+ }
+ if(line)lines.push(line);
+ return lines;
+}
+$("download").addEventListener("click",async()=>{
+ const button=$("download");
+ button.disabled=true;
+ button.textContent="Preparing PNG…";
+ try{
+  const columns=4,width=2800,margin=72,gap=24,gridTop=435,footerHeight=150;
+  const cardWidth=(width-margin*2-gap*(columns-1))/columns;
+  const inset=22,photoWidth=cardWidth-inset*2,photoHeight=690;
+  const categoryFont="bold 32px Arial",titleFont="50px Georgia",winnerFont="bold 46px Arial";
+  const titleLineHeight=58,winnerLineHeight=55;
+  const photoBottom=inset+photoHeight;
+  const categoryBaseline=photoBottom+48,titleBaseline=categoryBaseline+59;
+
+  const canvas=document.createElement("canvas");
+  const ctx=canvas.getContext("2d");
+  const cards=categories.map((category,index)=>({
+   title:wrapPosterText(ctx,category,titleFont,photoWidth),
+   winner:wrapPosterText(ctx,state[index].winner||"—",winnerFont,photoWidth),
+   image:state[index].image,
+   number:String(index+1).padStart(2,"0")
+  }));
+  const rows=[];
+  let rowTop=gridTop;
+  for(let i=0;i<cards.length;i+=columns){
+   const entries=cards.slice(i,i+columns);
+   const maxTitleLines=Math.max(...entries.map(card=>card.title.length));
+   const maxWinnerLines=Math.max(...entries.map(card=>card.winner.length));
+   const winnerBaseline=titleBaseline+(maxTitleLines-1)*titleLineHeight+66;
+   const height=winnerBaseline+(maxWinnerLines-1)*winnerLineHeight+44;
+   rows.push({entries,top:rowTop,height,winnerBaseline});
+   rowTop+=height+gap;
+  }
+  const height=rowTop-gap+footerHeight;
+  // Keep the poster within mobile canvas limits even with unusually long titles.
+  const scale=Math.min(1,4096/height);
+  canvas.width=Math.floor(width*scale);
+  canvas.height=Math.floor(height*scale);
+  ctx.scale(scale,scale);
+
+  const background=ctx.createLinearGradient(0,0,width,height);
+  background.addColorStop(0,"#17130f");
+  background.addColorStop(.5,"#0d0d0d");
+  background.addColorStop(1,"#17130f");
+  ctx.fillStyle=background;
+  ctx.fillRect(0,0,width,height);
+  ctx.strokeStyle="#b18c52";
+  ctx.lineWidth=3;
+  roundedRectPath(ctx,28,28,width-56,height-56,18);
+  ctx.stroke();
+  ctx.textAlign="center";
+  function drawText(text,x,y,font,color){
+   ctx.font=font;
+   ctx.fillStyle=color;
+   ctx.fillText(text,x,y);
+  }
+  const center=width/2;
+  drawText("✦  THE PERSONAL AWARDS  ✦",center,96,"38px Georgia","#d8b77c");
+  drawText("BL MANHWA AWARDS",center,214,"112px Georgia","#e1c995");
+  drawText("PERSONAL EDITION 2026",center,278,"44px Arial","#eee4d4");
+  drawText("────── ✦ ──────",center,332,"39px Georgia","#c5a36a");
+  drawText("Choose your winners and make this edition your own.",center,386,"35px Arial","#d2c6b4");
+
+  for(const row of rows){
+   for(const [column,card] of row.entries.entries()){
+    const x=margin+column*(cardWidth+gap),y=row.top;
+    const center=x+cardWidth/2;
+    roundedRectPath(ctx,x,y,cardWidth,row.height,14);
+    ctx.fillStyle="#191817";
+    ctx.fill();
+    ctx.strokeStyle="#806744";
+    ctx.lineWidth=2;
+    ctx.stroke();
+    ctx.fillStyle="#211d18";
+    ctx.fillRect(x+inset,y+inset,photoWidth,photoHeight);
+    const image=card.image?await loadImage(card.image).catch(()=>null):null;
+    if(image){
+     drawFullPhoto(ctx,image,x+inset,y+inset,photoWidth,photoHeight);
+    }else{
+     drawText("✦",center,y+inset+photoHeight/2+24,"72px Georgia","#b08b53");
+    }
+    drawText("CATEGORY "+card.number,center,y+categoryBaseline,categoryFont,"#d8b77c");
+    card.title.forEach((line,i)=>drawText(line,center,y+titleBaseline+i*titleLineHeight,titleFont,"#f0d7a2"));
+    card.winner.forEach((line,i)=>drawText(line,center,y+row.winnerBaseline+i*winnerLineHeight,winnerFont,"#fff2df"));
+   }
+  }
+  drawText("NOT AN OFFICIAL RANKING · JUST PERSONAL PICKS",center,height-88,"31px Arial","#d8b77c");
+  drawText("BL MANHWA AWARDS  ·  2026",center,height-49,"30px Georgia","#d8b77c");
+  const link=document.createElement("a");
+  link.download="BL-Manhwa-Awards-Personal-Edition-2026.png";
+  link.href=canvas.toDataURL("image/png");
+  link.click();
+ }catch(e){
+  alert("Could not create PNG. Please try using smaller images.");
+ }finally{
+  button.disabled=false;
+  button.textContent="↓ Download PNG";
+ }
+});
+restore();render();
+</script>
+</body>
+</html>
