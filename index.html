@@ -25,7 +25,7 @@ button{cursor:pointer;border:0;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .card{border:1px solid var(--line);background:linear-gradient(160deg,#1c1a17,#121212);padding:10px;cursor:pointer;transition:transform .18s,border-color .18s;min-width:0;border-radius:4px}
 .card:hover{transform:translateY(-3px);border-color:var(--gold2)}
-.photo{aspect-ratio:3/4;background:linear-gradient(145deg,#24211b,#101010);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #3e3425;border-radius:5px}
+.photo{aspect-ratio:3/4;background:linear-gradient(145deg,#24211b,#101010);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;outline:1px solid #3e3425;outline-offset:-1px;border-radius:5px}
 .photo img,.preview-edit img{display:block;width:100%;height:100%;object-fit:cover}
 .photo .placeholder{text-align:center;color:#8f7549;padding:12px}
 .placeholder .star{font-size:34px;display:block;margin-bottom:9px}
@@ -50,7 +50,7 @@ input[type=text]{width:100%;padding:12px;background:#0f0f0f;border:1px solid #55
 .file-picker span{color:var(--gold);font-size:14px}
 .file-name{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
 .preview-edit{border-radius:5px}
-.preview-edit{width:145px;aspect-ratio:3/4;background:#24211b;border:1px solid #51432d;margin:12px auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.preview-edit{width:145px;aspect-ratio:3/4;background:#24211b;outline:1px solid #51432d;outline-offset:-1px;margin:12px auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .preview-edit.has-image{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .preview-edit.dragging{cursor:grabbing}
 .preview-edit img{pointer-events:none}
@@ -96,10 +96,8 @@ input[type=text]{width:100%;padding:12px;background:#0f0f0f;border:1px solid #55
    <span class="file-name" id="fileName">No file selected</span>
   </div>
   <div class="preview-edit" id="imagePreview"><span style="color:#9e8251;font-size:30px">✦</span></div>
-  <p class="crop-hint" id="cropHint" hidden>Drag the photo to move it. Zoom in for more room to move.</p>
+  <p class="crop-hint" id="cropHint" hidden>Drag to move the photo. Pinch with two fingers to zoom.</p>
   <div class="controls"><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="2.5" step=".01" value="1"></div>
-  <div class="controls"><label for="positionX">Left / Right</label><input id="positionX" type="range" min="0" max="100" step="0.1" value="50"></div>
-  <div class="controls"><label for="positionY">Up / Down</label><input id="positionY" type="range" min="0" max="100" step="0.1" value="50"></div>
   <div class="dialog-actions">
    <button class="secondary small" id="removeImage">Remove photo</button>
    <div class="right"><button class="secondary small" id="cancel">Cancel</button><button class="primary small" id="save">Save</button></div>
@@ -114,11 +112,11 @@ const categories=[
 ];
 const defaultCrop={zoom:1,posX:50,posY:50};
 const state=categories.map(()=>({winner:"",image:"",...defaultCrop}));
-let active=-1, draft=null, drag=null, upload=null;
+let active=-1, draft=null, gesture=null, upload=null;
 const $=id=>document.getElementById(id);
 const preview=$("imagePreview");
-const cropControls=["zoom","posX","posY"];
-const controlIds=["zoom","positionX","positionY"];
+const zoomInput=$("zoom");
+const pointers=new Map();
 function photoMarkup(crop){
  const position=`${crop.posX}% ${crop.posY}%`;
  // Scale around the selected alignment point so the whole cropped range stays reachable.
@@ -145,14 +143,8 @@ function showPreview(){
  preview.innerHTML=draft.image?photoMarkup(draft):'<span style="color:#9e8251;font-size:30px">✦</span>';
  preview.classList.toggle("has-image",Boolean(draft.image));
  $("cropHint").hidden=!draft.image;
- updateCropControls();
-}
-function updateCropControls(){
- cropControls.forEach((key,i)=>{
-  const input=$(controlIds[i]);
-  input.value=draft[key];
-  input.disabled=!draft.image;
- });
+ zoomInput.value=draft.zoom;
+ zoomInput.disabled=!draft.image;
 }
 function updateCrop(){
  const image=preview.querySelector("img");
@@ -160,41 +152,82 @@ function updateCrop(){
  image.style.objectPosition=position;
  image.style.transformOrigin=position;
  image.style.transform=`scale(${draft.zoom})`;
- updateCropControls();
+ zoomInput.value=draft.zoom;
 }
-cropControls.forEach((key,i)=>{
- $(controlIds[i]).addEventListener("input",e=>{
-  draft[key]=+e.target.value;
-  updateCrop();
- });
+zoomInput.addEventListener("input",()=>{
+ draft.zoom=+zoomInput.value;
+ updateCrop();
+ if(pointers.size)startGesture();
 });
+function gesturePoint(){
+ const [first,second]=pointers.values();
+ const rect=preview.getBoundingClientRect();
+ return second?{
+  x:(first.clientX+second.clientX)/2-rect.left,
+  y:(first.clientY+second.clientY)/2-rect.top,
+  distance:Math.max(1,Math.hypot(first.clientX-second.clientX,first.clientY-second.clientY))
+ }:{x:first.clientX-rect.left,y:first.clientY-rect.top,distance:0};
+}
+function startGesture(){
+ const image=preview.querySelector("img");
+ const {width,height}=preview.getBoundingClientRect();
+ const scale=Math.max(width/image.naturalWidth,height/image.naturalHeight);
+ const point=gesturePoint();
+ gesture={
+  ...point,
+  width,height,
+  imageWidth:image.naturalWidth*scale,
+  imageHeight:image.naturalHeight*scale,
+  zoom:draft.zoom,posX:draft.posX,posY:draft.posY
+ };
+}
 preview.addEventListener("pointerdown",e=>{
  const image=preview.querySelector("img");
- if(drag||e.button!==0||!image?.naturalWidth)return;
- const width=preview.clientWidth,height=preview.clientHeight;
- const scale=Math.max(width/image.naturalWidth,height/image.naturalHeight)*draft.zoom;
- drag={
-  id:e.pointerId,x:e.clientX,y:e.clientY,posX:draft.posX,posY:draft.posY,
-  overflowX:image.naturalWidth*scale-width,overflowY:image.naturalHeight*scale-height
- };
+ if(e.button!==0||!image?.naturalWidth||pointers.size>=2)return;
+ const first=pointers.values().next().value;
+ if(first&&(first.pointerType!=="touch"||e.pointerType!=="touch"))return;
+ pointers.set(e.pointerId,e);
  preview.setPointerCapture(e.pointerId);
  preview.classList.add("dragging");
+ startGesture();
 });
-const clampPosition=value=>Math.max(0,Math.min(100,value));
+function gesturePosition(startPoint,point,startPosition,originalOverflow,overflow,ratio){
+ if(overflow<=.01)return startPosition;
+ // Keep the part of the photo under the moving midpoint anchored during a pinch.
+ const offset=(startPoint+originalOverflow*startPosition/100)*ratio-point;
+ return Math.max(0,Math.min(100,offset*100/overflow));
+}
 preview.addEventListener("pointermove",e=>{
- if(drag?.id!==e.pointerId)return;
- if(drag.overflowX>.01)draft.posX=clampPosition(drag.posX-(e.clientX-drag.x)*100/drag.overflowX);
- if(drag.overflowY>.01)draft.posY=clampPosition(drag.posY-(e.clientY-drag.y)*100/drag.overflowY);
+ if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,e);
+ const point=gesturePoint();
+ if(pointers.size===2){
+  const zoom=gesture.zoom*point.distance/gesture.distance;
+  draft.zoom=Math.max(+zoomInput.min,Math.min(+zoomInput.max,zoom));
+ }
+ const ratio=draft.zoom/gesture.zoom;
+ draft.posX=gesturePosition(gesture.x,point.x,gesture.posX,
+  gesture.imageWidth*gesture.zoom-gesture.width,gesture.imageWidth*draft.zoom-gesture.width,ratio);
+ draft.posY=gesturePosition(gesture.y,point.y,gesture.posY,
+  gesture.imageHeight*gesture.zoom-gesture.height,gesture.imageHeight*draft.zoom-gesture.height,ratio);
  updateCrop();
 });
-preview.addEventListener("lostpointercapture",e=>{
- if(drag?.id===e.pointerId)endDrag();
-});
-function endDrag(){
- const pointerId=drag?.id;
- drag=null;
+function finishPointer(e){
+ if(!pointers.delete(e.pointerId))return;
+ if(pointers.size)startGesture();
+ else endGesture();
+}
+preview.addEventListener("pointerup",finishPointer);
+preview.addEventListener("pointercancel",finishPointer);
+preview.addEventListener("lostpointercapture",finishPointer);
+function endGesture(){
+ const ids=[...pointers.keys()];
+ pointers.clear();
+ gesture=null;
  preview.classList.remove("dragging");
- if(pointerId!=null&&preview.hasPointerCapture(pointerId))preview.releasePointerCapture(pointerId);
+ for(const id of ids){
+  if(preview.hasPointerCapture(id))preview.releasePointerCapture(id);
+ }
 }
 function cancelUpload(){
  const reader=upload;
@@ -221,7 +254,7 @@ $("imageInput").addEventListener("change",e=>{
   try{await loadImage(reader.result)}catch(e){fail();return;}
   if(upload!==reader)return;
   cancelUpload();
-  endDrag();
+  endGesture();
   Object.assign(draft,defaultCrop,{image:reader.result});
   $("fileName").textContent=file.name;
   showPreview();
@@ -230,7 +263,7 @@ $("imageInput").addEventListener("change",e=>{
 });
 function closeEditor(){
  cancelUpload();
- endDrag();
+ endGesture();
  $("modal").classList.remove("open");
  draft=null;
  active=-1;
@@ -244,7 +277,7 @@ $("save").addEventListener("click",()=>{
 });
 $("removeImage").addEventListener("click",()=>{
  cancelUpload();
- endDrag();
+ endGesture();
  draft.image="";
  $("imageInput").value="";
  $("fileName").textContent="No file selected";
@@ -267,10 +300,18 @@ function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image
 function roundedRectPath(ctx,x,y,w,h,r){
  const radius=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+radius,y);ctx.arcTo(x+w,y,x+w,y+h,radius);ctx.arcTo(x+w,y+h,x,y+h,radius);ctx.arcTo(x,y+h,x,y,radius);ctx.arcTo(x,y,x+w,y,radius);ctx.closePath();
 }
-function drawFullPhoto(ctx,image,x,y,width,height){
- const scale=Math.min(width/image.naturalWidth,height/image.naturalHeight);
- const photoWidth=image.naturalWidth*scale,photoHeight=image.naturalHeight*scale;
- ctx.drawImage(image,x+(width-photoWidth)/2,y+(height-photoHeight)/2,photoWidth,photoHeight);
+function drawCroppedPhoto(ctx,image,x,y,width,height,crop){
+ // Match the card's object-fit, object-position and scale around the same point.
+ const scale=Math.max(width/image.naturalWidth,height/image.naturalHeight)*crop.zoom;
+ const sourceWidth=Math.min(image.naturalWidth,width/scale);
+ const sourceHeight=Math.min(image.naturalHeight,height/scale);
+ const sourceX=(image.naturalWidth-sourceWidth)*crop.posX/100;
+ const sourceY=(image.naturalHeight-sourceHeight)*crop.posY/100;
+ ctx.save();
+ roundedRectPath(ctx,x,y,width,height,12);
+ ctx.clip();
+ ctx.drawImage(image,sourceX,sourceY,sourceWidth,sourceHeight,x,y,width,height);
+ ctx.restore();
 }
 function wrapPosterText(ctx,text,font,width){
  ctx.font=font;
@@ -306,7 +347,7 @@ $("download").addEventListener("click",async()=>{
  try{
   const columns=4,width=2800,margin=72,gap=24,gridTop=435,footerHeight=150;
   const cardWidth=(width-margin*2-gap*(columns-1))/columns;
-  const inset=22,photoWidth=cardWidth-inset*2,photoHeight=690;
+  const inset=22,photoWidth=cardWidth-inset*2,photoHeight=photoWidth*4/3;
   const categoryFont="bold 32px Arial",titleFont="50px Georgia",winnerFont="bold 46px Arial";
   const titleLineHeight=58,winnerLineHeight=55;
   const photoBottom=inset+photoHeight;
@@ -317,7 +358,7 @@ $("download").addEventListener("click",async()=>{
   const cards=categories.map((category,index)=>({
    title:wrapPosterText(ctx,category,titleFont,photoWidth),
    winner:wrapPosterText(ctx,state[index].winner||"—",winnerFont,photoWidth),
-   image:state[index].image,
+   photo:state[index],
    number:String(index+1).padStart(2,"0")
   }));
   const rows=[];
@@ -372,10 +413,11 @@ $("download").addEventListener("click",async()=>{
     ctx.lineWidth=2;
     ctx.stroke();
     ctx.fillStyle="#211d18";
-    ctx.fillRect(x+inset,y+inset,photoWidth,photoHeight);
-    const image=card.image?await loadImage(card.image).catch(()=>null):null;
+    roundedRectPath(ctx,x+inset,y+inset,photoWidth,photoHeight,12);
+    ctx.fill();
+    const image=card.photo.image?await loadImage(card.photo.image).catch(()=>null):null;
     if(image){
-     drawFullPhoto(ctx,image,x+inset,y+inset,photoWidth,photoHeight);
+     drawCroppedPhoto(ctx,image,x+inset,y+inset,photoWidth,photoHeight,card.photo);
     }else{
      drawText("✦",center,y+inset+photoHeight/2+24,"72px Georgia","#b08b53");
     }
