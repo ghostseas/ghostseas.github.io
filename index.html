@@ -55,9 +55,6 @@ input[type=text]{width:100%;padding:12px;background:#0f0f0f;border:1px solid #55
 .preview-edit.dragging{cursor:grabbing}
 .preview-edit img{pointer-events:none}
 .crop-hint{text-align:center;font-size:12px;color:var(--muted);margin:0 0 12px}
-.controls label{width:100px;margin:0}
-.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:9px}
-.controls input{flex:1;min-width:100px;accent-color:var(--gold)}
 .dialog-actions{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-top:22px}
 .dialog-actions .right{display:flex;gap:8px}
 .small{font-size:12px;padding:10px 13px}
@@ -97,7 +94,6 @@ input[type=text]{width:100%;padding:12px;background:#0f0f0f;border:1px solid #55
   </div>
   <div class="preview-edit" id="imagePreview"><span style="color:#9e8251;font-size:30px">✦</span></div>
   <p class="crop-hint" id="cropHint" hidden>Drag to move the photo. Pinch with two fingers to zoom.</p>
-  <div class="controls"><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="2.5" step=".01" value="1"></div>
   <div class="dialog-actions">
    <button class="secondary small" id="removeImage">Remove photo</button>
    <div class="right"><button class="secondary small" id="cancel">Cancel</button><button class="primary small" id="save">Save</button></div>
@@ -115,7 +111,6 @@ const state=categories.map(()=>({winner:"",image:"",...defaultCrop}));
 let active=-1, draft=null, gesture=null, upload=null;
 const $=id=>document.getElementById(id);
 const preview=$("imagePreview");
-const zoomInput=$("zoom");
 const pointers=new Map();
 function photoMarkup(crop){
  const position=`${crop.posX}% ${crop.posY}%`;
@@ -143,8 +138,6 @@ function showPreview(){
  preview.innerHTML=draft.image?photoMarkup(draft):'<span style="color:#9e8251;font-size:30px">✦</span>';
  preview.classList.toggle("has-image",Boolean(draft.image));
  $("cropHint").hidden=!draft.image;
- zoomInput.value=draft.zoom;
- zoomInput.disabled=!draft.image;
 }
 function updateCrop(){
  const image=preview.querySelector("img");
@@ -152,13 +145,7 @@ function updateCrop(){
  image.style.objectPosition=position;
  image.style.transformOrigin=position;
  image.style.transform=`scale(${draft.zoom})`;
- zoomInput.value=draft.zoom;
 }
-zoomInput.addEventListener("input",()=>{
- draft.zoom=+zoomInput.value;
- updateCrop();
- if(pointers.size)startGesture();
-});
 function gesturePoint(){
  const [first,second]=pointers.values();
  const rect=preview.getBoundingClientRect();
@@ -203,7 +190,7 @@ preview.addEventListener("pointermove",e=>{
  const point=gesturePoint();
  if(pointers.size===2){
   const zoom=gesture.zoom*point.distance/gesture.distance;
-  draft.zoom=Math.max(+zoomInput.min,Math.min(+zoomInput.max,zoom));
+  draft.zoom=Math.max(1,Math.min(2.5,zoom));
  }
  const ratio=draft.zoom/gesture.zoom;
  draft.posX=gesturePosition(gesture.x,point.x,gesture.posX,
